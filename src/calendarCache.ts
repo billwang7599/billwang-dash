@@ -1,7 +1,7 @@
 import type { CalendarItem } from "../shared/types.ts";
 
 /**
- * In-memory copy of the calendar ranges already fetched, so paging back to a week
+ * In-memory copy of the calendar ranges already fetched, so paging back to a range
  * (or reopening the view) paints at once and revalidates behind it.
  *
  * Every entry is stamped with the data version it was fetched under. When the version

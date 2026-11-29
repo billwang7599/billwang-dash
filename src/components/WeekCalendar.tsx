@@ -7,7 +7,6 @@ import {
     diffDays,
     minutesOfDay,
     minutesToTime,
-    nextWeekday,
     zonedToUtcMs,
     type Civil,
 } from "../../shared/civil.ts";
@@ -15,6 +14,7 @@ import type { CalEvent, CalendarItem, EventInput } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { RECONNECT_URL, resyncOutcome, returnMessage, syncedLabel } from "../googleResync.ts";
 import { eventItem, optimistically, tempId } from "../optimistic.ts";
+import { rangeStartFor } from "../calendarRange.ts";
 import { useCalendarRange } from "../useCalendarRange.ts";
 import {
     LONG_PRESS_MS,
@@ -87,7 +87,7 @@ interface Props {
 }
 
 /**
- * Week view merging scheduled tasks with Google Calendar events.
+ * Day, 3-day and week views merging scheduled tasks with Google Calendar events.
  *
  * Placement is done in the user's timezone rather than the browser's: a task
  * created as "5pm in Chicago" should sit at 5pm on the Chicago row even when
@@ -101,14 +101,15 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: P
     const mode = chosenMode ?? (narrow ? "day" : "week");
     const { days: dayCount, unit } = MODES.find((m) => m.mode === mode)!;
     // The focused day, not the range, is the state: switching views or resizing
-    // keeps you on the same day. The week snaps to Monday; day and 3-day start on it.
+    // keeps you on the same day. Week and 3 days roll around it with one day of the past
+    // first (see rangeStartFor), so today never ends up as the last column.
     const [focus, setFocus] = useState<Civil>(() => civilFromDate(new Date(), timeZone));
     useEffect(() => {
         const day = jump && civilFromKey(jump.day);
         if (day) setFocus(day);
         if (jump?.event) setEditor({ initial: toInput(jump.event), id: jump.event.id });
     }, [jump]);
-    const rangeStart = useMemo(() => (mode === "week" ? startOfWeek(focus) : focus), [focus, mode]);
+    const rangeStart = useMemo(() => rangeStartFor(focus, dayCount), [focus, dayCount]);
     const [selected, setSelected] = useState<CalendarItem | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
 
@@ -636,7 +637,7 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: P
                 </div>
                 <Hero
                     kicker={syncing ? "Syncing…" : rangeLabel}
-                    title={`${MONTHS[rangeStart.m - 1].toUpperCase()} ${rangeStart.y}`}
+                    title={`${MONTHS[focus.m - 1].toUpperCase()} ${focus.y}`}
                     stats={[
                         { value: syncing ? "–" : items.length - taskCount, label: "events" },
                         { value: syncing ? "–" : taskCount, label: "tasks" },
@@ -840,9 +841,3 @@ const toInput = (e: CalEvent): EventInput => ({
     endDate: e.endDate,
     endTime: e.endTime,
 });
-
-function startOfWeek(civil: Civil): Civil {
-    // Weeks run Monday-first; nextWeekday looks forward, so step back a week.
-    const monday = nextWeekday(civil, 1, true);
-    return civilKey(monday) === civilKey(civil) ? civil : addDays(monday, -7);
-}
