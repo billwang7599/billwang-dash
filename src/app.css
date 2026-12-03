@@ -1181,6 +1181,38 @@ html:has(.mnav.is-open) { overflow: hidden; }
 .cal-modes button:hover,
 .cal-nav button:hover { border-color: var(--ink); }
 .cal-modes button.is-active { background: var(--ink); border-color: var(--ink); color: var(--card); }
+/* "Go to": a day typed in words, under its own button so the nav stays three taps wide. */
+.cal-goto { position: relative; }
+.cal-nav .cal-goto > button { display: inline-flex; align-items: center; gap: 0.35rem; }
+.cal-nav .cal-goto > button.is-active { border-color: var(--ink); background: var(--paper-2); }
+.cal-goto-pop {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 30;
+    width: min(17rem, calc(100vw - 2rem));
+    padding: 0.5rem;
+    background: var(--card);
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-md);
+}
+.cal-goto-pop input {
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    font-size: 0.95rem;
+    color: var(--ink);
+    background: var(--paper);
+    border: 1px solid var(--rule-2);
+    border-radius: var(--r-sm);
+    padding: 0.45rem 0.6rem;
+}
+.cal-goto-pop input:focus { outline: 2px solid var(--accent); outline-offset: -1px; border-color: transparent; }
+.cal-goto-hint { margin: 0.4rem 0.15rem 0.1rem; font-size: 0.8rem; color: var(--ink-3); }
+.cal-goto-hint.is-ok { color: var(--ink); font-weight: 500; }
+.cal-goto-hint.is-bad { color: var(--accent); }
 .cal-new {
     display: inline-flex;
     align-items: center;
@@ -2652,6 +2684,13 @@ html:has(.mnav.is-open) { overflow: hidden; }
     .cal-head .hero-stats { display: none; }
     /* Too narrow for three columns: wrap, with New event pushed right. */
     .cal-bar { display: flex; flex-wrap: wrap; }
+    .cal-goto-label { display: none; }
+    /* iOS zooms into fields under 16px. */
+    .cal-goto-pop input { font-size: 16px; }
+    /* The nav row is narrow here: hang the field from its left edge so it stays on screen. */
+    .cal-nav { position: relative; }
+    .cal-goto { position: static; }
+    .cal-goto-pop { left: 0; transform: none; }
     .cal-actions { margin-left: auto; }
     .cal-synced { display: none; }
     /* Too narrow for the name, seven dots and the tick on one line: the name wraps. */

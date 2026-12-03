@@ -2,7 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { SearchMatch, SearchResult, SearchResults } from "../../shared/search.ts";
 import type { CalEvent, Project, Task } from "../../shared/types.ts";
 import { api } from "../api.ts";
+import { civilFromDate } from "../../shared/civil.ts";
 import { formatPlainDate } from "../format.ts";
+import { goToLabel, parseGoToDate, type GoTo } from "../goToDate.ts";
 import { cardColor } from "../projectColors.ts";
 import { useDismiss } from "../useDismiss.ts";
 import { Highlight, MatchSnippet, MatchTag } from "./MatchTag.tsx";
@@ -16,6 +18,10 @@ interface Props {
     onOpenTask: (task: Task) => void;
     onOpenEvent: (event: CalEvent) => void;
     onOpenHabit: (id: string, day: string | null) => void;
+    /** A query that reads as a date ("next fri", "dec 25") offers to open the calendar there. */
+    onGoToDate: (goTo: GoTo) => void;
+    timeZone: string;
+    dateFormat: "MDY" | "DMY";
     onClose: () => void;
 }
 
@@ -41,7 +47,17 @@ const DEBOUNCE_MS = 150;
  * the rest come from /api/search a beat after you stop. Each row says which field the
  * query hit, and shows an excerpt when it wasn't the title.
  */
-export function GlobalSearch({ projects, onOpenProject, onOpenTask, onOpenEvent, onOpenHabit, onClose }: Props) {
+export function GlobalSearch({
+    projects,
+    onOpenProject,
+    onOpenTask,
+    onOpenEvent,
+    onOpenHabit,
+    onGoToDate,
+    timeZone,
+    dateFormat,
+    onClose,
+}: Props) {
     const [closing, close] = useDismiss(onClose);
     const [query, setQuery] = useState("");
     const [found, setFound] = useState<SearchResults | null>(null);
@@ -74,8 +90,24 @@ export function GlobalSearch({ projects, onOpenProject, onOpenTask, onOpenEvent,
             fn();
         };
         const lower = q.toLowerCase();
+        // Words that read as a day lead with a jump there; they rarely name anything else.
+        const now = new Date();
+        const date = q ? parseGoToDate(q, { now, timeZone, dateFormat }) : null;
+        const dateGroup: Group[] = date
+            ? [{
+                  label: "Go to date",
+                  kind: "event",
+                  rows: [{
+                      key: `d:${date.day}`,
+                      title: `Go to ${goToLabel(date, civilFromDate(now, timeZone))}`,
+                      meta: "Calendar",
+                      open: act(() => onGoToDate(date)),
+                  }],
+              }]
+            : [];
         const matchedProjects = q ? projects.filter((p) => p.name.toLowerCase().includes(lower)) : projects;
         const out: Group[] = [
+            ...dateGroup,
             {
                 label: "Projects",
                 kind: "project",
@@ -119,7 +151,7 @@ export function GlobalSearch({ projects, onOpenProject, onOpenTask, onOpenEvent,
         return out.filter((g) => g.rows.length > 0);
         // projectName only reads `projects`.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [q, projects, found]);
+    }, [q, projects, found, timeZone, dateFormat]);
 
     const rows = groups.flatMap((g) => g.rows);
     useEffect(() => setActive(0), [q, found]);
