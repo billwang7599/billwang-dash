@@ -15,6 +15,7 @@ import { api } from "../api.ts";
 import { RECONNECT_URL, resyncOutcome, returnMessage, syncedLabel } from "../googleResync.ts";
 import { eventItem, optimistically, tempId } from "../optimistic.ts";
 import { rangeStartFor } from "../calendarRange.ts";
+import { scrollTopFor } from "../goToDate.ts";
 import { useCalendarRange } from "../useCalendarRange.ts";
 import {
     LONG_PRESS_MS,
@@ -28,6 +29,7 @@ import {
     resizedStartMinutes,
 } from "../eventDrag.ts";
 import { EventDetails } from "./EventDetails.tsx";
+import { GoToDate } from "./GoToDate.tsx";
 import { Hero } from "./Hero.tsx";
 import { EventModal } from "./EventModal.tsx";
 import { layoutEvents } from "../eventLayout.ts";
@@ -72,6 +74,8 @@ interface Drag {
 export interface CalendarJump {
     day: string;
     event?: CalEvent;
+    /** HH:MM to scroll the grid to, when the words typed had a time ("fri 3pm"). */
+    time?: string | null;
 }
 
 interface Props {
@@ -84,6 +88,8 @@ interface Props {
     onOpenTask: (taskId: string) => void;
     /** A search result asked to see this; each new object moves the calendar there. */
     jump?: CalendarJump | null;
+    /** How "1/2" reads in the Go to box. */
+    dateFormat?: "MDY" | "DMY";
 }
 
 /**
@@ -93,7 +99,7 @@ interface Props {
  * created as "5pm in Chicago" should sit at 5pm on the Chicago row even when
  * you open the app from another country.
  */
-export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: Props) {
+export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump, dateFormat = "MDY" }: Props) {
     // Until a view is picked, a phone shows one day and anything wider the week.
     // Not persisted: a session-only preference, like the sidebar's collapse.
     const narrow = useMediaQuery(NARROW);
@@ -105,10 +111,16 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: P
     // first (see rangeStartFor), so today never ends up as the last column.
     const [focus, setFocus] = useState<Civil>(() => civilFromDate(new Date(), timeZone));
     useEffect(() => {
-        const day = jump && civilFromKey(jump.day);
-        if (day) setFocus(day);
+        if (jump) goTo(jump);
         if (jump?.event) setEditor({ initial: toInput(jump.event), id: jump.event.id });
     }, [jump]);
+    /** Shows `day`; a time scrolls the grid so that hour sits near the top, an hour of context above. */
+    function goTo({ day, time }: { day: string; time?: string | null }) {
+        const civil = civilFromKey(day);
+        if (civil) setFocus(civil);
+        const top = scrollTopFor(time, HOUR_PX);
+        if (gridRef.current && top !== null) gridRef.current.scrollTop = top;
+    }
     const rangeStart = useMemo(() => rangeStartFor(focus, dayCount), [focus, dayCount]);
     const [selected, setSelected] = useState<CalendarItem | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
@@ -191,9 +203,9 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: P
         [rangeStart, dayCount],
     );
 
-    // Open on the working day rather than at midnight.
+    // Open on the working day rather than at midnight, or at the hour a search jump typed.
     useEffect(() => {
-        if (gridRef.current) gridRef.current.scrollTop = 7 * HOUR_PX;
+        if (gridRef.current) gridRef.current.scrollTop = scrollTopFor(jump?.time, HOUR_PX) ?? 7 * HOUR_PX;
     }, []);
 
     const shown = useMemo(
@@ -584,6 +596,7 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump }: P
                         <button onClick={() => setFocus(addDays(focus, dayCount))} aria-label={`Next ${unit}`}>
                             →
                         </button>
+                        <GoToDate timeZone={timeZone} dateFormat={dateFormat} onGo={goTo} />
                     </div>
                     <div className="cal-actions">
                         {syncedHint && !needsReconnect && (

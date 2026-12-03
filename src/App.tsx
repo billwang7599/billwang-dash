@@ -764,6 +764,7 @@ export function App({ initial, latest }: { initial: AppState; latest: Promise<Ap
                             revision={revision}
                             onOpenTask={openTask}
                             jump={jump}
+                            dateFormat={state.preferences.dateFormat}
                         />
                     ) : (
                         <>
@@ -911,6 +912,12 @@ export function App({ initial, latest }: { initial: AppState; latest: Promise<Ap
                             navigate(`/app/habits/${id}`);
                             if (day) setJump({ day });
                         }}
+                        onGoToDate={(goTo) => {
+                            navigate("/app/calendar");
+                            setJump(goTo);
+                        }}
+                        timeZone={state.preferences.timeZone}
+                        dateFormat={state.preferences.dateFormat}
                     />
                 )}
 
