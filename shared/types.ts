@@ -200,11 +200,17 @@ export interface GoogleCalendarSummary {
     enabled: boolean;
 }
 
+/** "rolling" shows yesterday first; "monday" and "sunday" show fixed calendar weeks. */
+export const WEEK_STARTS = ["rolling", "monday", "sunday"] as const;
+export type WeekStart = (typeof WEEK_STARTS)[number];
+
 export interface Preferences {
     timeZone: string;
     /** False until the zone is chosen or auto-detected; "UTC" alone cannot say. */
     timeZoneSet: boolean;
     dateFormat: "MDY" | "DMY";
+    /** Where the calendar's Week view begins; see src/calendarRange.ts. */
+    weekStart: WeekStart;
     /** Project ids the Inbox leaves out. Empty means every project shows. */
     inboxHiddenProjects: string[];
     /** Goal ids whose steps the Inbox leaves out. */

@@ -10,7 +10,7 @@ import {
     zonedToUtcMs,
     type Civil,
 } from "../../shared/civil.ts";
-import type { CalEvent, CalendarItem, EventInput } from "../../shared/types.ts";
+import type { CalEvent, CalendarItem, EventInput, WeekStart } from "../../shared/types.ts";
 import { api } from "../api.ts";
 import { RECONNECT_URL, resyncOutcome, returnMessage, syncedLabel } from "../googleResync.ts";
 import { eventItem, optimistically, tempId } from "../optimistic.ts";
@@ -90,6 +90,8 @@ interface Props {
     jump?: CalendarJump | null;
     /** How "1/2" reads in the Go to box. */
     dateFormat?: "MDY" | "DMY";
+    /** Week view: rolling (yesterday first) or a fixed Monday/Sunday week. */
+    weekStart?: WeekStart;
 }
 
 /**
@@ -99,16 +101,24 @@ interface Props {
  * created as "5pm in Chicago" should sit at 5pm on the Chicago row even when
  * you open the app from another country.
  */
-export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump, dateFormat = "MDY" }: Props) {
+export function WeekCalendar({
+    timeZone,
+    colors,
+    revision,
+    onOpenTask,
+    jump,
+    dateFormat = "MDY",
+    weekStart = "rolling",
+}: Props) {
     // Until a view is picked, a phone shows one day and anything wider the week.
     // Not persisted: a session-only preference, like the sidebar's collapse.
     const narrow = useMediaQuery(NARROW);
     const [chosenMode, setMode] = useState<Mode | null>(null);
     const mode = chosenMode ?? (narrow ? "day" : "week");
     const { days: dayCount, unit } = MODES.find((m) => m.mode === mode)!;
-    // The focused day, not the range, is the state: switching views or resizing
-    // keeps you on the same day. Week and 3 days roll around it with one day of the past
-    // first (see rangeStartFor), so today never ends up as the last column.
+    // The focused day, not the range, is the state: switching views, resizing or changing
+    // where weeks start keeps you on the same day. Week and 3 days roll around it with one
+    // day of the past first, unless Settings pins Week to Monday or Sunday (see rangeStartFor).
     const [focus, setFocus] = useState<Civil>(() => civilFromDate(new Date(), timeZone));
     useEffect(() => {
         if (jump) goTo(jump);
@@ -121,7 +131,7 @@ export function WeekCalendar({ timeZone, colors, revision, onOpenTask, jump, dat
         const top = scrollTopFor(time, HOUR_PX);
         if (gridRef.current && top !== null) gridRef.current.scrollTop = top;
     }
-    const rangeStart = useMemo(() => rangeStartFor(focus, dayCount), [focus, dayCount]);
+    const rangeStart = useMemo(() => rangeStartFor(focus, dayCount, weekStart), [focus, dayCount, weekStart]);
     const [selected, setSelected] = useState<CalendarItem | null>(null);
     const gridRef = useRef<HTMLDivElement>(null);
 

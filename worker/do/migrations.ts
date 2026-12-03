@@ -564,4 +564,9 @@ export const migrations: Migration[] = [
         version: 28,
         sql: `ALTER TABLE profile ADD COLUMN cli_token_hash TEXT;`,
     },
+    {
+        // Where the calendar's Week view begins: 'rolling' (yesterday first), 'monday' or 'sunday'.
+        version: 29,
+        sql: `ALTER TABLE profile ADD COLUMN week_start TEXT NOT NULL DEFAULT 'rolling';`,
+    },
 ];
