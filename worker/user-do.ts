@@ -27,7 +27,9 @@ import type {
     Project,
     Task,
     Trash,
+    WeekStart,
 } from "../shared/types.ts";
+import { WEEK_STARTS } from "../shared/types.ts";
 
 /**
  * All of one user's data, in one Durable Object — every query is a local
@@ -89,6 +91,9 @@ export class UserDO extends DurableObject<Env> {
         if (prefs.dateFormat) {
             this.sql.exec("UPDATE profile SET date_format = ? WHERE id = 1", prefs.dateFormat);
         }
+        if (prefs.weekStart) {
+            this.sql.exec("UPDATE profile SET week_start = ? WHERE id = 1", prefs.weekStart);
+        }
         if (prefs.inboxHiddenProjects) {
             this.sql.exec(
                 "UPDATE profile SET inbox_hidden_projects = ? WHERE id = 1",
@@ -115,12 +120,13 @@ export class UserDO extends DurableObject<Env> {
                 time_zone: string;
                 time_zone_set: number;
                 date_format: string;
+                week_start: string;
                 inbox_hidden_projects: string;
                 inbox_hidden_goals: string;
                 first_name: string;
                 last_name: string;
             }>(
-                `SELECT time_zone, time_zone_set, date_format, inbox_hidden_projects, inbox_hidden_goals,
+                `SELECT time_zone, time_zone_set, date_format, week_start, inbox_hidden_projects, inbox_hidden_goals,
                         first_name, last_name
                  FROM profile WHERE id = 1`,
             )
@@ -129,6 +135,9 @@ export class UserDO extends DurableObject<Env> {
             timeZone: row.time_zone,
             timeZoneSet: row.time_zone_set === 1,
             dateFormat: row.date_format === "DMY" ? "DMY" : "MDY",
+            weekStart: (WEEK_STARTS as readonly string[]).includes(row.week_start)
+                ? (row.week_start as WeekStart)
+                : "rolling",
             inboxHiddenProjects: parseIdList(row.inbox_hidden_projects),
             inboxHiddenGoals: parseIdList(row.inbox_hidden_goals),
             firstName: row.first_name,

@@ -3,7 +3,7 @@ import { eventProblem } from "../shared/events.ts";
 import { goalInputSchema } from "../shared/goalInput.ts";
 import { habitInputSchema, MAX_NOTE_LENGTH } from "../shared/habits.ts";
 import { SHARE_MAX_CONTENT, SHARE_MAX_LIMIT } from "../shared/share.ts";
-import { PROJECT_COLORS } from "../shared/types.ts";
+import { PROJECT_COLORS, WEEK_STARTS } from "../shared/types.ts";
 
 /**
  * Request body shapes for /api. Hono's `c.req.json<T>()` only casts, so a body
@@ -96,6 +96,7 @@ export const projectColorBody = z.object({
 export const preferencesBody = z.object({
     timeZone: timeZone.optional(),
     dateFormat: z.enum(["MDY", "DMY"]).optional(),
+    weekStart: z.enum(WEEK_STARTS).optional(),
     inboxHiddenProjects: z.array(z.string().min(1).max(100)).max(500).optional(),
     inboxHiddenGoals: z.array(z.string().min(1).max(100)).max(500).optional(),
     firstName: z.string().trim().min(1, "is required").max(50).optional(),

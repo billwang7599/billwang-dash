@@ -765,6 +765,7 @@ export function App({ initial, latest }: { initial: AppState; latest: Promise<Ap
                             onOpenTask={openTask}
                             jump={jump}
                             dateFormat={state.preferences.dateFormat}
+                            weekStart={state.preferences.weekStart ?? "rolling"}
                         />
                     ) : (
                         <>

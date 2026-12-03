@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import type { GoogleAccountStatus } from "../../shared/types.ts";
+import type { GoogleAccountStatus, WeekStart } from "../../shared/types.ts";
 import { api, type Preferences } from "../api.ts";
 import { deviceTimeZone } from "../format.ts";
 import { clearCache } from "../localCache.ts";
@@ -210,6 +210,29 @@ export function Settings({ preferences, user, onUpdatePreferences, onOpenTrash }
                     >
                         <option value="MDY">Month first — 3/5 is 5 March</option>
                         <option value="DMY">Day first — 3/5 is 3 May</option>
+                    </select>
+                </Row>
+            </section>
+
+            <section className="panel">
+                <h2>Calendar</h2>
+                <Row
+                    label="Week view starts on"
+                    labelId="week-start-label"
+                    hint={
+                        (preferences.weekStart ?? "rolling") === "rolling"
+                            ? "Yesterday first, so today is always the second column."
+                            : "A fixed calendar week; ← and → move a week at a time."
+                    }
+                >
+                    <select
+                        aria-labelledby="week-start-label"
+                        value={preferences.weekStart ?? "rolling"}
+                        onChange={(e) => onUpdatePreferences({ weekStart: e.target.value as WeekStart })}
+                    >
+                        <option value="rolling">Yesterday (rolling)</option>
+                        <option value="monday">Monday</option>
+                        <option value="sunday">Sunday</option>
                     </select>
                 </Row>
             </section>

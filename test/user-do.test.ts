@@ -192,6 +192,19 @@ describe("preferences", () => {
         expect(prefs.dateFormat).toBe("DMY");
     });
 
+    it("rolls the week by default and persists a fixed week start", async () => {
+        const s = stub("prefs-week");
+        expect((await s.getPreferences()).weekStart).toBe("rolling");
+
+        await s.setPreferences({ weekStart: "sunday" });
+        expect((await s.getPreferences()).weekStart).toBe("sunday");
+        // Other preferences leave it alone.
+        await s.setPreferences({ dateFormat: "DMY" });
+        expect((await s.getPreferences()).weekStart).toBe("sunday");
+        await s.setPreferences({ weekStart: "rolling" });
+        expect((await s.getPreferences()).weekStart).toBe("rolling");
+    });
+
     it("shows every project in the Inbox until some are hidden, and dedupes the list", async () => {
         const s = stub("prefs-inbox");
         expect((await s.getPreferences()).inboxHiddenProjects).toEqual([]);

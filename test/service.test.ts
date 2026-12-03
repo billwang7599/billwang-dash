@@ -186,6 +186,13 @@ describe("preferences validation", () => {
             body: JSON.stringify(body),
         });
 
+    it("saves weekStart and rejects an unknown one", async () => {
+        expect((await patchPrefs({ weekStart: "tuesday" })).status).toBe(400);
+        const ok = await patchPrefs({ weekStart: "monday" });
+        expect(ok.status).toBe(200);
+        expect((await ok.json<{ preferences: { weekStart: string } }>()).preferences.weekStart).toBe("monday");
+    });
+
     it("rejects an unknown dateFormat", async () => {
         expect((await patchPrefs({ dateFormat: "YMD" })).status).toBe(400);
     });
